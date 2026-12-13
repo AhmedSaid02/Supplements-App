@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مكملاتي اليومية</title>
+<meta name="claude:search" content="تطبيق شخصي لتذكير المكملات الغذائية اليومية. يعرض جرعات اليوم مقسمة على الفطور والغداء وقبل النوم، ويمكن تأشير كل جرعة عند تناولها ومتابعة الالتزام خلال آخر سبعة أيام. Daily supplement checklist and pill tracker in Arabic.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f4c45">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f5,#0c1714);--card:light-dark(#fff,#14231f);--ink:light-dark(#10231e,#e8f1ed);--mute:light-dark(#5d716b,#9bb2aa);--deep:#0f4c45;--acc:#e0a526;--ok:#1f8a5b;--line:light-dark(#dde6e2,#24352f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Readex Pro",Tahoma,sans-serif;overflow-x:clip}
+button,input{font:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--deep);color:#fff;padding:22px 16px 26px}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:30px;line-height:1.1;margin:0 0 4px}
+.date{opacity:.8;font-size:15px}
+.hero{display:flex;align-items:center;gap:18px;margin-top:18px}
+.ring{width:96px;height:96px;flex:none}
+.ring circle{fill:none;stroke-width:10}
+.big{font-size:22px;font-weight:700}
+.next{font-size:15px;opacity:.9}
+</style>
+<header><div class="wrap">
+<h1>مكملاتي اليومية</h1>
+<div class="date" id="date"></div>
+<div class="hero">
+<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" stroke="rgba(255,255,255,.18)"/><circle id="arc" cx="50" cy="50" r="42" stroke="#e0a526" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264" transform="rotate(-90 50 50)"/><text id="pct" x="50" y="57" text-anchor="middle" fill="#fff" font-size="22" font-weight="700" font-family="Readex Pro"></text></svg>
+<div><div class="big" id="sum"></div><div class="next" id="next"></div></div>
+</div>
+</div></header>
+
+<style>
+main{padding:16px}
+.slot{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:14px;overflow:hidden}
+.sh{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}
+.sh h2{font-size:19px;margin:0}
+.sh input{width:110px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:4px 8px;background:transparent;color:var(--ink);font-size:16px}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;border:0;background:none;color:inherit;text-align:start;cursor:pointer;min-height:60px}
+.item+.item{border-top:1px solid var(--line)}
+.box{width:30px;height:30px;border-radius:50%;border:2px solid var(--mute);flex:none;display:grid;place-items:center;color:#fff;font-size:18px}
+.item.done .box{background:var(--ok);border-color:var(--ok)}
+.item.done .nm{text-decoration:line-through;opacity:.6}
+.nm{font-weight:600}
+.ds{font-size:14px;color:var(--mute)}
+.item:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+.tip{font-size:14px;color:var(--mute);padding:0 16px 12px}
+.week{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.week h2{font-size:17px;margin:0 0 10px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center;font-size:13px}
+.bar{height:56px;background:var(--line);border-radius:8px;display:flex;align-items:flex-end;overflow:hidden;margin-bottom:4px}
+.bar i{display:block;width:100%;background:var(--ok)}
+.reset{margin-top:14px;background:none;border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:10px 14px;min-height:44px;cursor:pointer}
+</style>
+<main class="wrap">
+<div id="slots"></div>
+<section class="week"><h2>التزامك آخر ٧ أيام</h2><div class="days" id="days"></div></section>
+<button class="reset" id="clear">مسح تأشيرات اليوم</button>
+</main>
+
+<script>
+{
+const SLOTS=[
+ {id:'b',name:'الفطور',def:'07:30',items:[{id:'mv1',n:'ملتي فيتامين',d:'حبة واحدة مع الأكل'}]},
+ {id:'l',name:'الغداء',def:'13:30',items:[{id:'mv2',n:'ملتي فيتامين',d:'حبة واحدة مع الأكل'},{id:'om',n:'أوميغا ٣',d:'كبسولة واحدة مع الأكل'}]},
+ {id:'n',name:'قبل النوم',def:'22:30',items:[{id:'mg',n:'مغنيسيوم',d:'حبتان'},{id:'co',n:'كولاجين سمكي',d:'مغرفة واحدة (٥ غرام) في كوب ماء'}],tip:'الكولاجين يُفضّل على معدة فاضية: بعد العشاء بساعتين على الأقل.'}
+];
+const ALL=SLOTS.flatMap(s=>s.items.map(i=>i.id));
+const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))??f}catch(e){return f}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let log=get('supp-log',{}),times=get('supp-times',{});
+const today=()=>key(new Date());
+const ar=n=>n.toLocaleString('ar-EG');
+function fmt(t){let[h,m]=t.split(':').map(Number);const p=h<12?'ص':'م';h=h%12||12;return ar(h)+':'+ar(m).padStart(2,'٠')+' '+p}
+function render(){
+ const done=log[today()]||[];
+ document.getElementById('slots').innerHTML=SLOTS.map(s=>`<section class="slot"><div class="sh"><h2>${s.name}</h2><input type="time" data-s="${s.id}" value="${times[s.id]||s.def}" aria-label="وقت ${s.name}"></div>${s.items.map(i=>`<button class="item${done.includes(i.id)?' done':''}" data-i="${i.id}"><span class="box">${done.includes(i.id)?'✓':''}</span><span><span class="nm">${i.n}</span><br><span class="ds">${i.d}</span></span></button>`).join('')}${s.tip?`<div class="tip">${s.tip}</div>`:''}</section>`).join('');
+ const c=done.length,t=ALL.length;
+ document.getElementById('arc').style.strokeDashoffset=264*(1-c/t);
+ document.getElementById('pct').textContent=ar(Math.round(c/t*100))+'٪';
+ document.getElementById('sum').textContent=c===t?'خلصت جرعات اليوم كلها':`أخذت ${ar(c)} من ${ar(t)}`;
+ const nx=SLOTS.find(s=>s.items.some(i=>!done.includes(i.id)));
+ document.getElementById('next').textContent=nx?`الجاية: ${nx.name} الساعة ${fmt(times[nx.id]||nx.def)}`:'شد حيلك بكرة 👍'.replace(' 👍','');
+ const d=new Date();let h='';
+ for(let k=6;k>=0;k--){const x=new Date(d.getFullYear(),d.getMonth(),d.getDate()-k);const n=(log[key(x)]||[]).length;h+=`<div><div class="bar"><i style="height:${n/t*100}%"></i></div>${x.toLocaleDateString('ar',{weekday:'short'})}</div>`}
+ document.getElementById('days').innerHTML=h;
+}
+document.getElementById('date').textContent=new Date().toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'});
+document.getElementById('slots').addEventListener('click',e=>{const b=e.target.closest('.item');if(!b)return;const d=log[today()]||[];const id=b.dataset.i;log[today()]=d.includes(id)?d.filter(x=>x!==id):[...d,id];set('supp-log',log);render()});
+document.getElementById('slots').addEventListener('change',e=>{if(e.target.dataset.s){times[e.target.dataset.s]=e.target.value;set('supp-times',times);render()}});
+document.getElementById('clear').addEventListener('click',()=>{delete log[today()];set('supp-log',log);render()});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+setInterval(()=>{if(document.getElementById('date').dataset.k!==today()){document.getElementById('date').dataset.k=today();render()}},60000);
+}
+</script>
+</body>
+</html>
